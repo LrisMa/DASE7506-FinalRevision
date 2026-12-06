@@ -44,6 +44,11 @@
     1.  <strong>并行计算能力：</strong> 自注意力机制在计算时，可以一次性处理整个序列，计算所有位置之间的关联，是高度并行的。而RNN（包括LSTM、GRU）必须按照时间顺序依次处理每个词元，无法并行化，导致处理长序列时速度非常慢。
     2.  <strong>解决长距离依赖问题：</strong> 在自注意力中，任意两个位置之间的交互路径长度都是O(1)，因为可以直接计算它们的注意力分数。而在RNN中，序列首尾两个词元的信息传递需要经过整个序列的长度，路径为O(N)，这极易导致梯度消失或梯度爆炸，使得模型难以捕捉长距离的依赖关系。
 
+
+**English Question:** How does self-attention work in a Transformer? Why is it often better than an RNN for long sequences?
+
+**Simple English Answer:** Self-attention turns each token into a Query, Key, and Value. It compares Queries with Keys, then uses the scores to combine the Values. It can process tokens in parallel, and distant tokens can interact directly. An RNN reads tokens one by one, so long-range information is harder to keep. Standard attention can still use a lot of memory for long inputs. This short path also makes it easier to learn links between distant tokens.
+
 ---
 
 #### <strong>1.2 什么是位置编码？在 Transformer 中，为什么它是必需的？请列举至少两种实现方式。</strong>
@@ -78,6 +83,11 @@
         * <strong>优点：</strong> 模式更加灵活，可以让模型自己学习出最适合数据的位置表示。
         * <strong>缺点：</strong> 无法泛化到超过预设 `max_sequence_length` 的长度。如果需要处理更长的序列，就需要对位置编码进行微调或采用其他策略。
 
+
+**English Question:** What is positional encoding? Why does a Transformer need it? Name at least two methods.
+
+**Simple English Answer:** Self-attention does not know the order of tokens by itself. Positional encoding adds this information. Common methods include sinusoidal encoding, learned absolute encoding, and RoPE. Sinusoidal encoding has no learned position parameters. Learned encoding is flexible, but it may not work well beyond its trained length. Without position information, the model may treat “A then B” like “B then A.”
+
 ---
 
 #### <strong>1.3 请你详细介绍ROPE，对比绝对位置编码它的优劣势分别是什么？</strong>
@@ -110,6 +120,11 @@
     <strong>RoPE的劣势：</strong>
     1.  <strong>理论理解相对复杂：</strong> 其背后的数学原理（复数、欧拉公式、旋转矩阵）比直接相加的绝对位置编码更抽象。
     2.  <strong>对绝对位置信息的表征可能较弱：</strong> 虽然RoPE从绝对位置导出，但其在注意力机制中的核心作用是体现相对位置。对于那些强依赖绝对位置信息的特定任务（例如，判断一个词是否在句子开头），它的效果可能不如直接使用绝对位置编码直观。
+
+
+**English Question:** What is RoPE? What are its advantages and disadvantages compared with absolute position encoding?
+
+**Simple English Answer:** RoPE rotates Query and Key vectors according to token positions. This helps attention represent the relative distance between tokens. It adds no learned position parameters and is widely used in long-context models. Its math is less simple, and handling much longer inputs may still need extra methods. Its results on longer contexts still depend on the training and scaling method.
 
 ---
 #### <strong>1.4 你知道MHA，MQA，GQA的区别吗？详细解释一下。</strong>
@@ -158,6 +173,11 @@
     | <strong>推理效率</strong> | 最低 (KV Cache大)          | 最高 (KV Cache小)           | 居中，远好于MHA               |
     | <strong>应用</strong>     | BERT, GPT-3                | PaLM                        | Llama 2, Mixtral              |
 
+
+**English Question:** What are the differences between MHA, MQA, and GQA?
+
+**Simple English Answer:** MHA gives every attention head its own Query, Key, and Value. It is expressive but needs a large KV cache. MQA shares one Key and Value across all Query heads, so decoding uses less memory, but quality may drop. GQA shares Keys and Values within groups and offers a middle ground. The best choice depends on the required balance of quality, memory, and speed.
+
 ---
 
 #### <strong>1.5 请比较一下几种常见的 LLM 架构，例如 Encoder-Only, Decoder-Only, 和 Encoder-Decoder，并说明它们各自最擅长的任务类型。</strong>
@@ -199,6 +219,11 @@
             * <strong>问答：</strong> 将问题（输入序列）转换为答案（输出序列）。
         * <strong>原因：</strong> 这类任务需要首先对源序列有一个完整的、全局的理解（由Encoder完成），然后基于这个理解有条件地生成一个目标序列（由Decoder完成）。
 
+
+**English Question:** Compare Encoder-Only, Decoder-Only, and Encoder-Decoder architectures. What tasks is each best suited for?
+
+**Simple English Answer:** Encoder-only models such as BERT use bidirectional attention and are strong at understanding tasks like classification and named-entity recognition. Decoder-only models such as GPT use causal attention to predict the next token, so they are widely used for text generation and dialogue. Encoder-decoder models such as T5 read the full input and generate an output with cross-attention, which makes them useful for translation and summarization. The best choice depends on the task.
+
 ---
 
 #### <strong>1.6 什么是Scaling Laws？它揭示了模型性能、计算量和数据量之间的什么关系？这对LLM的研发有什么指导意义？</strong>
@@ -218,6 +243,11 @@
     1.  <strong>科学指导项目规划：</strong> 在投入数百万甚至数千万美元进行一次大规模训练之前，研究机构可以先通过小规模实验拟合出自己数据集和模型架构下的Scaling Law。这使得他们能够科学地预测最终模型的性能，评估项目的投资回报率，并合理申请计算资源。
     2.  <strong>优化资源配置，避免浪费：</strong> Scaling Laws，特别是Chinchilla定律，为如何高效使用计算预算提供了明确的指导。它告诉我们，与其训练一个参数巨大但数据不足的模型（over-trained），不如用同样的算力去训练一个参数稍小但数据更充分的模型（under-trained），后者效果可能更好。这促使业界从单纯追求“大参数”转向“大参数与大数据的平衡”。
     3.  <strong>强调数据的重要性：</strong> Scaling Laws的发现，让学术界和工业界都更加深刻地认识到，高质量、大规模的训练数据和模型参数规模同等重要，甚至在某些阶段更为关键。这推动了数据工程、数据清洗和高质量合成数据生成等领域的发展。
+
+
+**English Question:** What are scaling laws? What do they tell us about model quality, compute, and data, and how do they guide development?
+
+**Simple English Answer:** Scaling laws describe how model loss changes as we increase model size, data, and compute. More resources usually improve performance, but the gains become smaller. They help teams balance model size, data quality, and training cost instead of only making the model larger. The best allocation depends on data quality as well as the available training budget.
 
 ---
 
@@ -264,6 +294,11 @@
         * <strong>自适应候选集：</strong> 候选集的大小会根据上下文动态变化。当模型对下一个词非常确定时，概率分布尖锐，可能只有一两个词的概率和就超过了 $p$，候选集就很小，生成更精确；当模型不确定时，概率分布平坦，需要包含更多词才能达到 $p$，候选集就变大，允许更多探索。
         * <strong>兼顾质量与多样性：</strong> 相比Top-K，它是一种更原则性和鲁棒性的方法，是目前大多数LLM应用默认的采样策略。
 
+
+**English Question:** Explain Greedy Search, Beam Search, Top-K sampling, and Top-P sampling. What are their strengths and weaknesses?
+
+**Simple English Answer:** Greedy Search picks the most likely token each time. It is fast but may repeat itself. Beam Search keeps several candidate sequences, but costs more and can produce dull text. Top-K samples from the K most likely tokens. Top-P samples from the smallest set whose total probability reaches a threshold. Sampling is more varied but less predictable. For open-ended writing, temperature also changes how varied the sampled text feels.
+
 ---
 
 #### <strong>1.8 什么是词元化？请比较一下 BPE 和 WordPiece 这两种主流的子词切分算法。</strong>
@@ -308,6 +343,11 @@
     | <strong>理论基础</strong>     | 数据压缩算法，简单高效。                     | 概率语言模型，理论上更优。                                 |
     | <strong>应用代表</strong>     | GPT, Llama, RoBERTa                          | BERT, T5                                                   |
 
+
+**English Question:** What is tokenization? How are BPE and WordPiece different?
+
+**Simple English Answer:** Tokenization splits text into units a model can process. BPE repeatedly joins frequent neighboring symbol pairs. WordPiece chooses joins that improve the likelihood of the training text. Both keep the vocabulary manageable and can represent unseen words as smaller parts, but their training rules differ. Tokenization also affects sequence length, inference cost, and the handling of rare words.
+
 ---
 
 #### <strong>1.9 你觉得NLP和LLM最大的区别是什么？两者有何共同和不同之处？</strong>
@@ -344,6 +384,11 @@
         * <strong>LLM：</strong> 催生了以<strong>对话</strong>和<strong>指令</strong>为核心的全新交互方式（如ChatGPT），使得AI更加平易近人。应用也从后端工具演变为可以直接面向用户的产品。
 
     <strong>总结：</strong> 如果说传统NLP是在打造一支由各种“工具专家”组成的工具箱，那么LLM则是在努力打造一个“瑞士军刀”式的通用智能工具，它可能在某些特定任务上不如专用工具精细，但其通用性、灵活性和强大的涌现能力是前所未有的。
+
+
+**English Question:** What is the main difference between NLP and LLMs? What do they have in common?
+
+**Simple English Answer:** NLP is a field that studies how computers work with human language. It includes rules, traditional machine learning, and neural networks. An LLM is one kind of language model trained on large amounts of data. LLMs can handle many tasks, but they can be costly and may produce wrong information. In practice, LLMs are one modern tool within the broader field of NLP.
 
 ---
 
@@ -383,6 +428,11 @@
     | <strong>主要用途</strong> | 特征选择，简化模型                     | 防止过拟合，提升泛化能力 |
     | <strong>解的特性</strong> | 不稳定，数据微小变动可能导致特征集变化 | 稳定，解是唯一的         |
 
+
+**English Question:** What are L1 and L2 regularization, and when are they useful?
+
+**Simple English Answer:** L1 adds the sum of absolute weights to the loss. It can make some weights zero, so it is useful for sparse models and feature selection. L2 adds the sum of squared weights. It keeps weights small and often helps reduce overfitting. The best choice depends on the task. Both methods trade a small amount of bias for better control over model complexity.
+
 ---
 
 #### <strong>1.11 “涌现能力”是大型模型中一个备受关注的现象，请问你如何理解这个概念？它通常在模型规模达到什么程度时出现？</strong>
@@ -409,6 +459,11 @@
 
     总而言之，“涌现能力”是“量变引起质变”在大型模型领域的生动体现，它表明单纯地扩大规模可以解锁全新的、更高级的认知能力，这也是当前LLM研究持续推动模型规模增长的核心驱动力之一。
 
+
+**English Question:** What does “emergent ability” mean in large models? At what model size does it appear?
+
+**Simple English Answer:** An emergent ability is a skill that seems to appear when a model becomes larger. There is no single size at which it always happens. The result depends on the task and how it is measured. It is better to study the measurements than to treat emergence as magic. Some reported effects may come from sharp evaluation thresholds rather than sudden new skills.
+
 ---
 
 #### <strong>1.12 激活函数有了解吗，你知道哪些LLM常用的激活函数？为什么选用它？</strong>
@@ -430,6 +485,11 @@
         * <strong>为什么选用它？</strong>
             * <strong>门控机制（Gating Mechanism）：</strong> SwiGLU的核心优势在于其“门控”设计。 $B$ 部分可以被看作一个动态的“门”，它可以根据输入内容，控制 $Swish(A)$ 中的信息哪些可以通过、哪些需要被抑制。这种机制<strong>显著增强了模型的表达能力</strong>，使得FFN层可以更灵活地处理信息。
             * <strong>实证效果优越：</strong> Google在PaLM论文中的实验发现，使用SwiGLU替换标准的GeLU或ReLU，可以<strong>显著提升模型的性能</strong>（降低困惑度）。尽管SwiGLU会增加FFN层的参数量（因为需要两个矩阵而不是一个），但其带来的性能增益被证明是值得的。
+
+
+**English Question:** Which activation functions are common in LLMs, and why are they used?
+
+**Simple English Answer:** Common choices include GELU, ReLU, SiLU/Swish, and the gated function SwiGLU. Activations add non-linearity, so the model can learn complex patterns. SiLU and SwiGLU work well in many Transformers. The final choice depends on the model design and experiments. Gated activations add a learned selection step, although they may use more parameters.
 
 ---
 
@@ -464,6 +524,11 @@
     * <strong>推理成本：</strong> 但在进行一次前向传播（推理）时，对于任意一个token，实际参与计算的只有共享部分和<strong>被激活的2个专家</strong>。因此，其计算量（FLOPs）约等于一个规模小得多的“稠密”模型（例如一个13B的模型）。
     * <strong>结论：</strong> MoE成功地将<strong>总参数量</strong>（代表模型的知识容量）和<strong>单次推理的计算量</strong>（代表模型的速度和成本）<strong>解耦</strong>，从而实现了“用小模型的成本，获得大模型的知识”。
 
+
+**English Question:** How can a Mixture-of-Experts model grow in parameter count without greatly increasing inference cost?
+
+**Simple English Answer:** An MoE model has many expert networks and a router. For each token, the router selects only a few experts. The model can have many total parameters while using only part of them for each token. Main challenges include balanced expert use, communication cost, and stable training. Good routing keeps some experts from becoming overloaded while others remain unused.
+
 ---
 
 #### <strong>1.14 在训练一个百或千亿参数级别的 LLM 时，你会面临哪些主要的工程和算法挑战？（例如：显存、通信、训练不稳定性等）</strong>
@@ -493,6 +558,11 @@
         * <strong>梯度裁剪 (Gradient Clipping):</strong> 设定一个梯度的范数上限，如果计算出的梯度超过这个阈值，就将其缩放到阈值以内，这是防止梯度爆炸最直接有效的方法。
         * <strong>学习率调度与预热 (Learning Rate Scheduling & Warmup):</strong> 采用精心设计的学习率调度策略，如在训练初期使用一个较小的学习率并逐渐增大的“预热”阶段，有助于模型在训练早期稳定下来。
 
+
+**English Question:** What are the main engineering and algorithm challenges when training very large language models?
+
+**Simple English Answer:** Key challenges include limited memory, communication between devices, data quality, unstable training, failures, and cost. Teams use data, tensor, and pipeline parallelism, as well as mixed precision. They also monitor training and save checkpoints so work can resume after a failure. Teams must plan communication, checkpointing, and failure recovery before scaling up.
+
 ---
 
 #### <strong>1.15 开源框架了解过哪些？Qwen，Deepseek的论文是否有研读过，说一下其中的创新点主要体现在哪？</strong>
@@ -510,6 +580,11 @@
     <strong>Deepseek系列（可以参考开源论文自行回答，如GRPO）</strong>
 
 
+
+**English Question:** Which open-source frameworks do you know? Have you studied Qwen or DeepSeek papers, and what ideas did you find important?
+
+**Simple English Answer:** Sample: I have used [name the tools you really used, such as Transformers, PyTorch, or vLLM]. I studied [name a paper or model]. I focused on its architecture, data, inference speed, and evaluation. I would explain what problem an idea solves and what evidence the paper provides. A strong answer links each claimed innovation to evidence from the paper.
+
 ---
 
 #### <strong>1.16 最近读过哪些LLM比较前沿的论文，聊一下它的相关方法，针对什么问题，提出了什么方法，对比实验有哪些？</strong>
@@ -517,6 +592,11 @@
 * <strong>参考答案：</strong>
     <strong>(这是一个开放性问题，回答时应选择1-2篇自己真正理解的、有影响力的近期论文。)</strong>
 
+
+
+**English Question:** Which recent LLM papers have you read? What problem did each paper address, what method did it propose, and how was it evaluated?
+
+**Simple English Answer:** Sample: Choose a paper you have read. Explain the problem, the method, the experiments, and one limitation. Name the baselines and datasets, and report only results shown in the paper. Do not rely on the title alone or claim results you have not checked. This structure helps explain both the value and the limits of the research.
 
 ### <strong>2. VLM 八股</strong>
 
@@ -536,6 +616,11 @@
         * <strong>实现方式：</strong> 主流的融合方法包括：
             * <strong>连接器（Connector）：</strong> 将视觉编码器提取的视觉特征，通过一个小的、可训练的模块（如MLP或Q-Former），转换为LLM能够理解的“视觉词元”（Visual Tokens），然后与文本词元拼接起来，送入LLM统一处理。LLaVA是这种方式的代表。
             * <strong>跨模态注意力（Cross-Attention）：</strong> 在LLM的某些层中插入跨模态注意力模块，让文本表示（作为Query）能够“查询”视觉表示（作为Key和Value），从而在生成文本的每一步都能动态地关注到图像的不同区域。Flamingo和BLIP-2是这种方式的代表。
+
+
+**English Question:** How do VLMs align and combine image and text information? What are the main challenges?
+
+**Simple English Answer:** A VLM must make image and text features work together. A common design uses a vision encoder, a connector such as a projection layer, and a language model. Challenges include different feature formats, fine-grained alignment, data quality, high compute cost, and making sure the model uses both inputs. Alignment must also work across different image sizes, languages, and tasks.
 
 ---
 
@@ -561,6 +646,11 @@
         * 通过这种方式，模型被“逼迫”去学习图像内容和文本描述之间的内在联系。例如，当看到一张猫的图片和文本“a photo of a cat”时，模型会提高它们的相似度；而当看到猫的图片和文本“a photo of a dog”时，则会降低它们的相似度。
 
     经过大规模数据（4亿图文对）的训练，CLIP的编码器能够生成高度泛化的、语义丰富的特征，使其在零样本（zero-shot）图像分类等任务上表现出色，因为它能理解自然语言描述的视觉概念。
+
+
+**English Question:** How does CLIP connect images and text with contrastive learning?
+
+**Simple English Answer:** CLIP uses one encoder for images and another for text. During training, a matching image-text pair is a positive pair; other pairs are negatives. The model learns to bring matching vectors closer and non-matching vectors farther apart. This supports text-image search and zero-shot classification. A temperature parameter controls how strongly training separates matching and non-matching pairs.
 
 ---
 
@@ -591,6 +681,11 @@
     * <strong>第一阶段（视觉-语言对齐预训练）：</strong> 使用大量的图像-标题数据，只训练连接器模块，目的是教会连接器如何将视觉特征有效地映射为LLM能理解的表示。
     * <strong>第二阶段（视觉指令微调）：</strong> 使用高质量、多样化的多模态指令跟随数据（例如，图像+问题+答案），对整个模型（主要是连接器和LLM的LoRA部分）进行微调，教会模型如何根据指令进行对话、描述和推理。
 
+
+**English Question:** How do models such as LLaVA connect a pre-trained vision encoder to an LLM?
+
+**Simple English Answer:** The vision encoder turns an image into features. A connector maps them into the LLM's input space. The LLM then receives these features with the text prompt. Training first aligns image and language features, then uses instruction data to teach the model to answer image questions. The connector is often a small projector, so both pre-trained models can be reused.
+
 ---
 
 #### <strong>2.4 什么是视觉指令微调？为什么说它是让 VLM 具备良好对话和指令遵循能力的关键步骤？</strong>
@@ -610,6 +705,11 @@
     1.  <strong>泛化到未知任务：</strong> 传统的VQA或描述模型只能执行它们被训练过的特定任务。而通过在成千上万种不同指令上进行微调，模型学会了<strong>理解指令意图</strong>的泛化能力。它不再是死板地回答“what is this?”，而是能理解“describe”、“compare”、“explain why”等各种指令背后的复杂要求。
     2.  <strong>激发LLM的潜力：</strong> 经过对齐预训练后，VLM只是学会了将视觉信息“翻译”给LLM。而指令微调则真正教会了LLM<strong>如何使用</strong>这些视觉信息来完成推理、遵循复杂指令和进行多轮对话。它将LLM固有的强大能力（如常识推理、代码生成、创意写作）与视觉输入结合了起来。
     3.  <strong>对齐人类交互模式：</strong> 指令微调使得模型的输出格式和交互方式更符合人类的期望，使其表现得更像一个真正的“多模态对话助手”，而不是一个任务单一的工具。这是模型从“可用”到“好用”的决定性一步。
+
+
+**English Question:** What is visual instruction tuning, and why does it help a VLM follow instructions and hold a conversation?
+
+**Simple English Answer:** Visual instruction tuning trains on examples containing an image, an instruction, and a good answer. It teaches the model to connect visual content with user requests and reply in a conversational way. The quality and range of the examples matter. The model still needs reliable image-text examples and careful evaluation after tuning.
 
 ---
 
@@ -637,6 +737,11 @@
     4.  <strong>多模态融合的复杂性增加：</strong>
         * <strong>挑战：</strong> 视频通常还伴随着<strong>音频</strong>（语音、背景音）和<strong>字幕</strong>等模态。VLM需要解决将视觉时序信息、音频流信息和文本信息同步对齐和融合的难题。
         * <strong>解决方案：</strong> 设计更复杂的对齐和融合模块，能够处理多个异步或同步的时间序列数据。
+
+
+**English Question:** What extra problems must a VLM solve when it works with video instead of still images?
+
+**Simple English Answer:** Video has many frames and a time order. A model must select or compress frames and understand actions, event order, and changes over time. It must also control memory and compute, and may need to align audio with video and find important moments in long clips. Too many frames raise cost, while too few may miss short but important events.
 
 ---
 
@@ -667,6 +772,11 @@
     3.  <strong>注意力图可视化（定性分析）：</strong>
         * <strong>方法：</strong> 虽然不是一个定量的指标，但通过可视化模型在生成与某个物体相关的文本时，其内部注意力机制的激活区域，可以直观地判断模型是否“看对”了地方。如果生成“猫”这个词时，注意力主要集中在猫的区域，说明其具备一定的隐式Grounding能力。
 
+
+**English Question:** What does grounding mean in VLMs? How can we test whether text points to the correct image region?
+
+**Simple English Answer:** Grounding links a phrase to a specific place in an image. The model can return a box or a mask, which is compared with human labels using measures such as IoU, precision, and recall. A good test checks both the object name and its location. IoU measures how much the predicted region overlaps with the labeled region.
+
 ---
 
 #### <strong>2.7 请对比至少两种不同的 VLM 架构范式，并分析它们的优劣。</strong>
@@ -683,6 +793,11 @@
     | <strong>劣势</strong>     | <strong>1. 信息瓶颈：</strong> 视觉信息被连接器压缩成固定数量的“视觉词元”，可能在转换过程中丢失部分细节，存在信息瓶颈。<br><strong>2. 融合深度较浅：</strong> 视觉和语言的融合完全依赖于LLM自身的自注意力机制，不如显式的跨模态注意力来得直接。                  | <strong>1. 架构复杂，训练成本高：</strong> 需要修改LLM的内部结构，并进行大规模的训练，计算开销巨大。<br><strong>2. 推理速度较慢：</strong> 额外的跨模态注意力计算增加了推理时的延迟。                                                                                                                                         |
 
     <strong>总结：</strong> 基于连接器的架构是当前实现高性价比、高性能VLM的主流方案，追求效率和简洁。而基于跨模态注意力的架构则代表了追求极致性能和深度融合的方向，但成本更高。
+
+
+**English Question:** Compare at least two VLM architecture types. What are their strengths and weaknesses?
+
+**Simple English Answer:** Connector-based models such as LLaVA map visual features into the language model with a small projector. They are simple and efficient, but a fixed set of visual tokens may lose details. Cross-attention models such as Flamingo let text features refer to image features during generation, which supports deeper and more flexible fusion. However, they are more complex and can cost more to train and run.
 
 ---
 
@@ -718,6 +833,11 @@
         * <strong>优点：</strong> 能够在保留细节的同时兼顾全局信息。
         * <strong>缺点：</strong> 需要更复杂的视觉主干网络和适配器设计。
 
+
+**English Question:** How can a VLM handle high-resolution images, and what challenges does this create?
+
+**Simple English Answer:** A model may resize a high-resolution image, split it into patches, or process local crops and combine their features. Higher resolution preserves detail but increases token count, memory use, and latency. The model must keep both local details and the overall image layout. Dynamic-resolution methods can allocate more visual tokens to detailed image regions.
+
 ---
 
 #### <strong>2.9 VLM 在生成内容时，同样会遇到“幻觉”（Hallucination）问题，但它的表现形式和纯文本 LLM 有何不同？请举例说明。</strong>
@@ -752,6 +872,11 @@
             * <strong>输入图像：</strong> 一个女孩在追逐一个皮球。
             * <strong>VLM幻觉输出：</strong> “一个皮球在追逐一个女孩。”（动作关系错误）
 
+
+**English Question:** How is hallucination in a VLM different from hallucination in a text-only LLM? Give an example.
+
+**Simple English Answer:** A VLM can invent text, but it can also misread an image. For example, it may say there are three dogs when the image shows two, or describe a background object as the main subject. Better data, visual grounding, careful refusal, and image-based checks can help. Fluent wording can hide a visual mistake, which makes this failure harder to notice.
+
 ---
 
 #### <strong>2.10 除了图片描述和视觉问答（VQA），你还能列举出 VLM 的哪些前沿或具有潜力的应用方向？</strong>
@@ -779,6 +904,11 @@
     5.  <strong>教育与无障碍辅助：</strong>
         * <strong>实时场景描述：</strong> 为视障人士实时描述周围的环境、识别物体、阅读文字。
         * <strong>交互式学习：</strong> 拍下教科书上的一张图或一道题，VLM可以提供详细的讲解和相关的知识点。
+
+
+**English Question:** Besides image captioning and visual question answering, what promising uses do VLMs have?
+
+**Simple English Answer:** VLMs can help with document and chart reading, visual search, medical image support, quality inspection, robotics, video summaries, accessibility, and content review. High-risk uses need human review and careful checks for privacy, bias, and the cost of mistakes. Each application needs domain-specific tests and human oversight when errors matter.
 
 ---
 
@@ -815,6 +945,11 @@
     <strong>遇到的挑战与收获：</strong>
     主要的挑战在于高质量标注数据的获取成本很高。我们发现，即使只有几百条高质量的领域指令数据，也能显著提升模型在特定任务上的表现。这个项目让我深刻理解了视觉指令微调对于VLM领域适应（domain adaptation）的关键作用。
 
+
+**English Question:** Have you fine-tuned a VLM? Which model did you use?
+
+**Simple English Answer:** Sample: I fine-tuned [model] for [task] using [full fine-tuning or LoRA] on [data]. I handled [your work] and evaluated it with [metrics]. The result was [real result]. The main challenge was [issue], and I addressed it by [action]. Be honest if you have no such experience. A clear answer should separate your own contribution from the work of your team.
+
 ### <strong>3. RLHF 八股</strong>
 
 #### <strong>3.1 和传统SFT相比，RLHF旨在解决语言模型中的哪些核心问题？为什么说SFT本身不足以实现我们期望的“对齐”目标？</strong>
@@ -833,6 +968,11 @@
     4.  <strong>暴露偏差（Exposure Bias）：</strong> SFT在训练时，每一步都基于真实的“黄金”上下文。但在推理时，模型是基于自己生成的上下文来继续生成，一旦早期出现偏差，错误会累积。
 
     RLHF通过引入一个代表人类偏好的奖励模型，让LLM在一个探索性的框架（强化学习）中学习，使其能够理解并优化那些难以用SFT范式表达的、模糊的人类偏好，从而更好地实现对齐。
+
+
+**English Question:** What does RLHF add beyond SFT? Why is SFT alone not enough for alignment?
+
+**Simple English Answer:** SFT teaches a model to copy example answers, but examples cannot cover every case or show all user preferences. RLHF learns preferences from comparisons and uses them to improve the model. The goal is to make answers more helpful, honest, and safe. The reward model can still be biased. Alignment remains an ongoing process because human preferences can differ by context.
 
 ---
 
@@ -862,6 +1002,11 @@
     * <strong>输出：</strong> 经过RLHF对齐的最终语言模型。
     * <strong>关键目标：</strong> 使用强化学习来进一步微调SFT模型。在这个阶段，模型（作为Agent）会针对一个Prompt生成一个回答（Action），奖励模型（作为Environment）会给这个回答打分（Reward），然后通过PPO算法更新模型参数，使其生成的回答能在获得高奖励的同时，又不过于偏离原始SFT模型的风格和内容，从而实现“对齐”。
 
+
+**English Question:** What are the three classic stages of RLHF, and what does each stage take in and produce?
+
+**Simple English Answer:** First, supervised fine-tuning uses example answers to create an initial model. Second, a reward model learns from human comparisons of answers. Third, a method such as PPO improves the model's reward while a KL penalty keeps it from moving too far from the reference model. Each stage depends on the quality of the data produced by the stage before it.
+
 ---
 
 #### <strong>3.3 在RM训练阶段，我们通常收集的是成对比较数据，而不是让人类标注者直接给回复打一个绝对分数。你认为这样做的主要优势和潜在的劣势分别是什么？</strong>
@@ -880,6 +1025,11 @@
     1.  <strong>数据效率可能较低：</strong> 每次比较只产生1比特的信息（A>B或B>A）。如果要对K个回答进行完整排序，需要进行 $O(K^2)$ 次比较，而绝对评分只需要K次。这意味着要达到同等的信息量，可能需要更多的标注工作。
     2.  <strong>可能出现不传递性（Intransitivity）：</strong> 人类偏好有时不满足传递性，即可能出现“A比B好，B比C好，但C比A好”的循环偏好。这会给奖励模型带来噪声和矛盾的训练信号。
     3.  <strong>信息不完整：</strong> 比较数据只告诉我们相对好坏，但没有说明“好多少”或“差多少”。两个回答的差距可能微乎其微，也可能天差地别，但成对比较无法直接体现这种差异的幅度。
+
+
+**English Question:** Why compare two answers instead of giving each one an absolute score? What are the pros and cons?
+
+**Simple English Answer:** People often find it easier to choose the better of two answers than to assign an exact score. Pairwise labels reduce differences in personal scoring scales. However, comparisons take time, preferences can conflict, and one choice may not show all quality dimensions. A clear annotation guide can reduce disagreement between different raters.
 
 ---
 
@@ -912,6 +1062,11 @@
     
     这个损失函数会惩罚那些RM给分错误（即 $r(y_l) > r(y_w)$ ）的情况，并驱动RM学习到一个能够准确反映人类偏好排序的打分函数。
 
+
+**English Question:** How is a reward model designed, how is it related to the final LLM, and what loss is commonly used?
+
+**Simple English Answer:** A reward model often starts from a pre-trained language model and gives a prompt-answer pair one score. It may share a base with the policy model, but it has a different training goal. In Bradley-Terry, the chance that answer A beats B is sigmoid of the difference between their scores. This gives a pairwise classification loss. The model learns relative preference, not an absolute measure of answer quality.
+
 ---
 
 #### <strong>3.5 在RLHF的第三阶段，PPO是最主流的强化学习算法。为什么选择PPO，而不是其他更简单的策略梯度算法（如REINFORCE）或者Q-learning系算法？PPO中的KL散度惩罚项起到了什么关键作用？</strong>
@@ -938,6 +1093,11 @@
 
     1.  <strong>防止策略崩溃（Policy Collapse）：</strong> 奖励模型（RM）是不完美的，总会存在一些漏洞。如果没有KL惩罚项，RL策略会不顾一切地寻找RM的漏洞来“作弊”以获得最高分，这常常导致生成的文本毫无意义、充满重复或攻击性内容，即所谓的“模式崩溃”。KL惩罚项通过约束新策略不能与初始的、表现尚可的SFT策略偏离太远，从而将优化限制在一个“安全”的区域内，保留了SFT模型良好的语言特性。
     2.  <strong>保证探索效率和多样性：</strong> 保持与SFT模型的相近度，意味着模型不会过早地收敛到某个奖励高但质量差的局部最优解。它鼓励模型在已经学会的、有意义的语言分布附近进行探索，而不是跳到一个完全陌生的、可能导致奖励模型失效的区域。这有助于维持生成文本的多样性和可读性。
+
+
+**English Question:** Why is PPO often used in RLHF instead of REINFORCE or Q-learning? What does the KL penalty do?
+
+**Simple English Answer:** PPO limits how much the new policy changes in one update, which often makes training more stable than basic policy gradients. Q-learning is less natural for directly optimizing a language model's token policy. The KL penalty keeps the model close to a reference model and helps protect response quality. PPO still depends on reward quality and careful choices of training hyperparameters.
 
 ---
 
@@ -973,6 +1133,11 @@
 
     通过综合以上定量指标和定性观察，可以迭代地调整 $\beta$ 值，直到找到一个既能有效利用奖励信号，又能保持模型稳定性和多样性的最佳平衡点。
 
+
+**English Question:** What happens if the KL coefficient β is too high or too low, and how would you tune it?
+
+**Simple English Answer:** If β is too high, the model changes very little and gains little reward. If it is too low, the model may drift, lose quality, or exploit the reward. Track KL, reward, human preferences, and output quality. Tune β in small experiments, or adjust it to keep KL near a target. A sudden increase in KL can be an early sign that policy updates are too strong.
+
 ---
 
 #### <strong>3.7 什么是“奖励作弊/奖励黑客”（Reward Hacking）？请结合一个具体的LLM应用场景给出一个例子，并探讨几种可能的缓解策略。</strong>
@@ -1006,6 +1171,11 @@
         * <strong>核心思想：</strong> 奖励好的思考过程，而不仅仅是最终结果。
         * <strong>具体做法：</strong> 对于一些推理任务，可以让人类不仅对最终答案评分，也对模型生成的中间思考步骤进行评分，训练一个能评估推理过程质量的RM。这使得模型更难通过“猜对答案”的方式作弊。
 
+
+**English Question:** What is reward hacking? Give an example and ways to reduce it.
+
+**Simple English Answer:** Reward hacking happens when a model finds a shortcut to get a high score without meeting the real goal. For example, if a reward model likes long answers, the model may repeat itself. Better preference data, multiple checks, limited optimization, human review, and adversarial tests can reduce this problem. A held-out evaluation can reveal whether the model is exploiting the reward signal.
+
 ---
 
 #### <strong>3.8 RLHF流程复杂且不稳定。近年来出现了一些替代方案，例如DPO。请解释DPO的核心思想，并比较它与传统RLHF（基于PPO）的主要区别和优势。</strong>
@@ -1030,6 +1200,11 @@
 
     <strong>总结优势：</strong>
     DPO相对于传统RLHF的主要优势是<strong>简洁、稳定、高效</strong>。它大大简化了对齐流程，降低了实现难度和计算成本，使得偏好对齐技术更容易被广泛应用，同时在效果上也不逊色于甚至超越了复杂的RLHF方法。
+
+
+**English Question:** What is the main idea of DPO? How is it different from PPO-based RLHF, and what are its advantages?
+
+**Simple English Answer:** Direct Preference Optimization (DPO) trains on preferred and rejected answer pairs. It uses a reference model and a preference loss to increase the relative probability of the preferred answer, without separately training a reward model and running PPO. Traditional RLHF has more stages and components, so it can be more costly and harder to tune. DPO is simpler and often more stable, but its results still depend on good preference data.
 
 ---
 
@@ -1070,6 +1245,11 @@
     4.  <strong>解码策略的调整（Decoding Strategy Tuning）：</strong>
         * <strong>做法：</strong> 在模型上线提供服务时，可以尝试调整解码策略。例如，适当<strong>提高Temperature</strong>或使用<strong>Top-K/Top-P采样</strong>而非Greedy Search，可以增加生成文本的随机性和多样性，在一定程度上缓解模式化问题。
 
+
+**English Question:** A model scores well offline but gives repetitive, flattering, and unhelpful answers online. Why might this happen, and how would you investigate?
+
+**Simple English Answer:** The reward model may be overfit, real requests may differ from training data, or offline scores may not match user needs. Review real conversations, compare the new model with a baseline, inspect reward-model failures, and ask people to rate usefulness, accuracy, and variety. Online feedback should be checked for changes in user groups and request types.
+
 ---
 
 #### <strong>3.10 你知道Deepseek的GRPO吗，它和PPO的主要区别是什么？优劣是什么？</strong>
@@ -1077,6 +1257,11 @@
 * <strong>参考答案：</strong>
     <strong>(具体可以参考GRPO论文，自己阐述理解)</strong>
 
+
+
+**English Question:** What is GRPO, and how does it differ from PPO? What are its strengths and weaknesses?
+
+**Simple English Answer:** GRPO samples several answers for one prompt and compares their rewards within the group. It often avoids a separate value model, which can save memory. It can work well when answers have verifiable rewards, but it needs multiple samples and depends on good reward design. Group comparisons can reduce the need for a separately trained value estimator.
 
 ---
 
@@ -1086,6 +1271,11 @@
     <strong>(这是一个考察前沿知识广度的问题。截至目前，GSPO和DAPO并非像PPO、DPO那样广为人知或被广泛采纳的主流算法缩写可以参考腾讯，阿里相关论文了解)</strong>
 
     
+
+
+**English Question:** What are GSPO and DAPO, and how do they differ from GRPO?
+
+**Simple English Answer:** They are methods that build on group-based policy optimization. GSPO uses sequence-level importance ratios to improve stability. DAPO combines changes such as dynamic sampling, asymmetric clipping, and token-level objectives. Their exact details depend on the paper version, so explain the specific paper you have read. These methods target stability and efficiency, but results depend on the training setup.
 
 ---
 
@@ -1123,6 +1313,11 @@
 
     简单来说，我们虽然只有一个最终的序列奖励，但通过引入一个学习未来期望的Critic，P-PO能够为每一步的token生成一个更合理的、间接的、反映其边际贡献的“优势”信号，从而在实践中有效地解决了信用分配问题。
 
+
+**English Question:** How can we handle credit assignment? How are token-level and sequence-level rewards different?
+
+**Simple English Answer:** Credit assignment asks which actions caused the final result. A sequence-level reward is simple but does not show which tokens helped. Token-level rewards give more detail but are harder to label and may be noisy. Process rewards, outcome rewards, and reliable verifiers can be combined. A good reward design gives useful signals without treating every token as equally important.
+
 ---
 
 #### <strong>3.13 除了人类反馈，我们还可以利用AI自身的反馈来做对齐，即RLAIF。请谈谈你对RLAIF的理解，它的潜力和风险分别是什么？</strong>
@@ -1156,6 +1351,11 @@
     因此，RLAIF是一个非常有潜力的技术，但其实践应用需要非常谨慎，通常需要与人类监督（Human Oversight）相结合，定期由人类专家抽查和校准AI的标注结果，以确保其对齐方向的正确性。
 
 
+
+**English Question:** What is RLAIF? What are its benefits and risks?
+
+**Simple English Answer:** RLAIF uses AI feedback instead of, or alongside, human feedback. It can be cheaper, faster, and easier to scale. But it may copy the teacher model's bias, produce similar preferences, or create incorrect labels. Human checks, independent models, rules, and bias monitoring can reduce these risks. Human review remains important for sensitive tasks and high-impact decisions.
+
 ### <strong>4. Agent</strong>
 
 #### <strong>4.1 你如何定义一个基于 LLM 的智能体（Agent）？它通常由哪些核心组件构成？</strong>
@@ -1187,6 +1387,11 @@
             * <strong>信息获取：</strong> 调用搜索引擎、数据库查询API。
             * <strong>代码执行：</strong> 运行Python解释器、访问终端。
             * <strong>物理操作：</strong> 控制机器人手臂、调用智能家居API。
+
+
+**English Question:** How would you define an LLM-based agent, and what are its main components?
+
+**Simple English Answer:** An LLM-based agent uses a model to observe, decide, and act toward a goal. Common parts include a model, instructions, a planner, memory, tools, an execution loop, and safety checks. It uses results from actions to decide what to do next. The loop should stop when the goal is met or a safety rule is triggered.
 
 ---
 
@@ -1227,6 +1432,11 @@
         * <strong>进行错误修正：</strong> 如果一个行动失败或返回了无用的信息，Agent可以在下一步的“思考”中分析失败原因，并尝试不同的行动。
         * <strong>完成复杂任务：</strong> 通过将大任务分解成一系列“思考-行动”的子步骤，ReAct能够完成需要多步推理和工具交互的复杂任务。
 
+
+**English Question:** How does ReAct combine reasoning and actions to solve complex tasks?
+
+**Simple English Answer:** ReAct alternates between reasoning, taking an action, and observing the result. The model may call a tool, read its result, and then choose the next step. This helps it use outside information, but tools need permission limits and the loop needs safeguards. Observations ground later reasoning in actual results returned by tools.
+
 ---
 
 #### <strong>4.3 在 Agent 的设计中，“规划能力”至重要。请谈谈目前有哪些主流方法可以赋予 LLM 规划能力？（例如 CoT, ToT, GoT等）</strong>
@@ -1259,6 +1469,11 @@
         * <strong>优点：</strong> 结构清晰，易于管理和监控任务进度。
         * <strong>缺点：</strong> 对LLM的分解能力要求很高，且预先分解的计划可能缺乏对动态变化的适应性。
 
+
+**English Question:** What methods can help an LLM plan, such as CoT, ToT, or GoT?
+
+**Simple English Answer:** Chain of Thought breaks a problem into steps. Tree of Thoughts explores several possible paths. Graph of Thoughts connects ideas in a graph. Task decomposition, search, planners, and external checks can also help. These methods cost more and do not guarantee correctness, so test the plan. A planner should check intermediate steps instead of trusting a plausible-looking plan.
+
 ---
 
 #### <strong>4.4 Memory是 Agent 的一个关键模块。请问如何为 Agent 设计短期记忆和长期记忆系统？可以借助哪些外部工具或技术？</strong>
@@ -1287,6 +1502,11 @@
                 3.  <strong>使用（Using）：</strong> 检索到的记忆（原始文本）会被插入到LLM的Prompt中，作为额外的上下文，来指导LLM做出更明智的决策。
         * <strong>其他技术：</strong>
             * <strong>传统数据库/知识图谱：</strong> 对于结构化或关系型数据，使用SQL数据库或图数据库（如Neoj）进行存储和精确查询也是一种有效的长期记忆形式。
+
+
+**English Question:** How would you design short-term and long-term memory for an agent? What tools could it use?
+
+**Simple English Answer:** Short-term memory keeps the current task context, often as conversation history or a summary. Long-term memory stores selected facts or preferences in a database or vector store for later search. Add rules for expiry, updates, deletion, and access, and avoid storing sensitive or unreliable data. Store information only when it is useful, reliable, and allowed to persist.
 
 ---
 
@@ -1336,6 +1556,11 @@
         * 控制代码将工具的返回结果<strong>再次格式化</strong>，并将其作为新的上下文信息，连同之前的对话历史一起，再次发送给LLM。
         * 这一次，LLM已经获得了它需要的信息。它会基于这个结果，生成一个最终的、流畅的自然语言回答给用户，例如：“今天新加坡的天气是晴天，温度为32摄氏度。”
 
+
+**English Question:** How does an LLM call external APIs or tools through function calling?
+
+**Simple English Answer:** The developer gives the model tool names, descriptions, and parameter schemas. The model selects a tool and returns structured arguments. The application validates them, runs the function, and sends the result back to the model. The application must enforce permissions and handle errors safely. The model proposes a tool call, but application code decides whether it is allowed.
+
 ---
 
 #### <strong>4.6 请比较一下两个流行的 Agent 开发框架，如 LangChain 和 LlamaIndex。它们的核心应用场景有何不同？</strong>
@@ -1365,6 +1590,11 @@
     * 如果你的项目<strong>以Agent为核心，需要复杂的逻辑编排和多工具协作</strong>，首选<strong>LangChain</strong>。
     * 如果你的项目<strong>以数据为核心，需要构建强大的知识库和问答能力</strong>，首选<strong>LlamaIndex</strong>。
     * 在实际开发中，两者也常常被<strong>结合使用</strong>：例如，使用LlamaIndex构建一个强大的知识库检索工具，然后将这个工具接入到LangChain构建的Agent中，让Agent能够利用这个知识库来完成更复杂的任务。
+
+
+**English Question:** Compare the main use cases of LangChain and LlamaIndex.
+
+**Simple English Answer:** LangChain offers general components for LLM apps and agent workflows, including models and tools. LlamaIndex focuses more on connecting, indexing, and retrieving private data, often for RAG. Their features overlap, so choose based on your data, workflow, integrations, and maintenance needs. A small prototype can show which framework best fits the team’s real constraints.
 
 ---
 
@@ -1397,6 +1627,11 @@
             * <strong>权限管理困难：</strong> 如何精确控制Agent的权限，防止它执行危险操作（如删除文件、发送恶意邮件）？
             * <strong>提示注入攻击（Prompt Injection）：</strong> 恶意用户或被Agent处理的外部数据（如网页内容）可能包含恶意指令，劫持Agent去执行非预期的任务。
             * <strong>不可预测性：</strong> Agent的自主性使其行为难以被完全预测，可能会产生意料之外的负面后果。
+
+
+**English Question:** What are the main challenges in building a complex agent?
+
+**Simple English Answer:** Main challenges include reliable planning, tool errors, long-term state, context and cost limits, unpredictable behavior, and safety. Use modular design, useful logs, clear retry and stop rules, limited permissions, and end-to-end tests for both normal and failure cases. Good monitoring helps identify whether failures come from the model, tools, or environment.
 
 ---
 
@@ -1436,6 +1671,11 @@
     5.  <strong>信用分配的加剧 (Aggravated Credit Assignment):</strong>
         * 当一个团队任务成功或失败时，如何评估每个Agent在其中的贡献或责任？这比单个Agent的信用分配问题要复杂得多。
 
+
+**English Question:** What is a multi-agent system? What benefits and extra challenges does it bring?
+
+**Simple English Answer:** A multi-agent system uses several agents with different roles to work on a task. They can work in parallel, check each other, and handle subtasks. However, they add communication cost, delay, coordination problems, and possible conflicts. Define roles, shared state, stop rules, and responsibilities. Coordination overhead can outweigh the benefits when subtasks are very small.
+
 ---
 
 #### <strong>4.9 当一个 Agent 需要在真实或模拟环境中（如机器人、游戏）执行任务时，它与纯粹基于软件工具的 Agent 有什么本质区别？</strong>
@@ -1464,6 +1704,11 @@
     5.  <strong>安全与不可逆性 (Safety & Irreversibility):</strong>
         * <strong>软件Agent：</strong> 错误行动的后果通常是<strong>可逆的、有限的</strong>。一个失败的API调用可以重试，最坏的情况可能是数据错误。
         * <strong>具身Agent：</strong> 错误行动的后果可能是<strong>物理性的、不可逆的、甚至是危险的</strong>。一个机器人错误的动作可能会打碎一个杯子、损坏自身或对人类造成伤害。因此，安全是具身Agent的首要考虑。
+
+
+**English Question:** How is an agent in a robot or game environment different from an agent that uses software tools?
+
+**Simple English Answer:** An embodied agent reads noisy, changing signals and acts in a stateful world with physical limits. Actions may be hard to undo and can create safety risks, so real-time control matters. A software agent usually calls discrete APIs, whose results are easier to record and reverse. Simulation tests are useful, but real-world behavior still needs safety validation.
 
 ---
 
@@ -1503,6 +1748,11 @@
             * <strong>红队测试：</strong> 组织专门的团队，像黑客一样，从各种角度（如提示注入、越狱、滥用工具）来攻击Agent，主动发现其安全漏洞和对齐缺陷。
             * <strong>行为审计：</strong> 详细记录Agent所有的思考链、工具调用和最终输出，进行事后审计，分析失败案例和非预期行为，并据此迭代改进安全设计。
 
+
+**English Question:** How can we make an agent safe, controllable, and aligned with human intent?
+
+**Simple English Answer:** Use least privilege, tool allow-lists, input and output checks, human approval for sensitive actions, sandboxing, and audit logs. Add refusal rules, budgets, and stop conditions for risky tasks. Test and monitor the agent. Safety should not rely only on prompts or the model's own judgment. High-impact actions should require stronger checks than read-only actions.
+
 ---
 
 #### <strong>4.11 了解A2A框架吗？它和普通Agent框架的区别在哪，挑一个最关键的不同点说明。</strong>
@@ -1525,6 +1775,11 @@
         * 它需要定义消息的格式、能力的描述方式（如何声明自己会用什么工具）、任务的分解和委托协议、以及信任和验证机制。
 
     所以，最关键的不同点在于<strong>抽象层次</strong>。普通Agent框架在“<strong>应用层</strong>”，致力于构建能干活的个体；而A2A框架在“<strong>协议层</strong>”，致力于构建一个能让所有个体互相交流的“社会规则”或“互联网协议”。A2A是实现真正复杂的、去中心化的多智能体协作的必要基础。
+
+
+**English Question:** What is A2A, and how is it different from a regular agent framework?
+
+**Simple English Answer:** A2A focuses on how agents or platforms discover each other, exchange tasks, and return results. Its key idea is interoperability between agents, rather than only connecting tools inside one application. Real systems also need identity, permissions, trust, and compatible messages. A shared protocol supports cooperation without requiring agents to use the same framework.
 
 ---
 
@@ -1567,6 +1822,11 @@
             * <strong>一致性：</strong> 对于相似的输入，Agent能否产生相似的、可预测的输出。
             * <strong>安全评估：</strong> 在红队测试中，Agent抵抗提示注入等攻击的能力。
 
+
+**English Question:** Which agent frameworks have you used? How did you choose one, and how did you measure the result?
+
+**Simple English Answer:** Sample: I tried [framework] and chose [solution] based on model support, tool integrations, monitoring, deployment, and maintenance cost. I measured [task success, accuracy, latency, tool calls, cost, or safety] and checked it against [a baseline or human review]. Use only your real experience. Choose metrics that reflect the user’s goal, not merely the agent’s activity.
+
 ---
 
 #### <strong>4.13 有微调过Agent能力吗？数据集如何收集？</strong>
@@ -1595,6 +1855,11 @@
     3.  <strong>从真实用户交互中收集数据 :</strong>
 
 
+
+**English Question:** Have you fine-tuned an agent? How did you collect the training data?
+
+**Simple English Answer:** Sample: For [task], I collected [expert demonstrations, tool traces, or synthetic data], removed errors and sensitive information, and split the data into train, validation, and test sets. I used [method] and measured task success, tool choice, and safety. Be honest if you have not done this. Realistic tool traces and clean labels are often more valuable than a larger dataset.
+
 ### <strong>5. RAG</strong>
 
 #### <strong>5.1 请解释 RAG 的工作原理。与直接对 LLM 进行微调相比，RAG 主要解决了什么问题？有哪些优势？</strong>
@@ -1621,6 +1886,11 @@
     * <strong>高效费比：</strong> 对于注入事实性知识的场景，RAG的开发和维护成本远低于微调。
     * <strong>个性化：</strong> 可以为每个用户或每个请求动态地接入不同的知识源，实现高度的个性化服务。
 
+
+**English Question:** How does RAG work, and what problems does it solve compared with fine-tuning?
+
+**Simple English Answer:** RAG retrieves useful information from an external knowledge base and gives it to the LLM with the question. It is easier to update and can provide sources. Fine-tuning is more suited to changing model behavior or style. RAG still depends on good retrieval and does not remove all hallucinations. For reliable answers, each important claim should be supported by retrieved passages.
+
 ---
 
 #### <strong>5.2 一个完整的 RAG 流水线包含哪些关键步骤？请从数据准备到最终生成，详细描述整个过程。</strong>
@@ -1646,6 +1916,11 @@
     5.  <strong>增强与生成（Augment & Generate）：</strong>
         * 将重排序后最优的N个文本块内容，与用户的原始问题一起，按照一个预设的模板（Prompt Template）组合成一个增强提示。
         * 将这个增强提示发送给LLM，由LLM基于提供的上下文和自身知识，生成最终的、流畅的、有根据的回答。
+
+
+**English Question:** What are the main steps in a complete RAG pipeline?
+
+**Simple English Answer:** A common pipeline cleans documents, splits them into chunks, creates embeddings, and builds an index. For a question, it retrieves and may rerank relevant chunks. It then sends the question and context to the LLM, checks the answer and sources, and records feedback for improvement. Logging each stage makes it easier to find errors and improve the pipeline.
 
 ---
 
@@ -1687,6 +1962,11 @@
 
     <strong>总结：</strong>
     切块策略没有唯一的“最佳”方案。实践中，通常会从一个合理的基线（如`chunk_size=512`, `overlap=64`）开始，然后通过评估检索质量，针对具体的文档类型和查询场景进行迭代优化。有时甚至会采用<strong>多尺度切块</strong>的策略，即同时索引不同大小的块，以应对不同粒度的查询。
+
+
+**English Question:** How would you choose chunk size and overlap, and what trade-offs matter?
+
+**Simple English Answer:** Small chunks can be precise but may lose context and split ideas. Large chunks preserve context but may add noise and cost more tokens. Choose sizes based on document structure and the task. Use some overlap to protect boundary information, then test retrieval quality, answer quality, and cost. Test chunk sizes on the target documents instead of choosing them by guesswork.
 
 ---
 
@@ -1730,6 +2010,11 @@
         * <strong>指标：</strong> V-measure。
         * <strong>评估方式：</strong> 看模型生成的嵌入向量能否在无监督的情况下，将语义相似的文本自然地聚集在一起。
 
+
+**English Question:** How do you choose an embedding model and evaluate it?
+
+**Simple English Answer:** Choose based on language, domain, text length, deployment, latency, and cost. Retrieval metrics include Recall@K, Precision@K, MRR, and nDCG. Also test real queries and check that the model works well for your target language and subject area. A model that scores well on public tests may still fail on domain-specific queries.
+
 ---
 
 #### <strong>5.5 除了基础的向量检索，你还知道哪些可以提升 RAG 检索质量的技术？</strong>
@@ -1772,6 +2057,11 @@
         * <strong>流程：</strong> 检索时，可以先在图谱中进行结构化查询，找到相关的实体和子图，再结合向量检索进行补充。
         * <strong>优势：</strong> 对于需要进行多跳推理、理解实体关系的查询非常有效。
 
+
+**English Question:** Besides vector search, what methods can improve retrieval quality in RAG?
+
+**Simple English Answer:** Options include hybrid keyword and vector search, metadata filters, query rewriting, multiple query variants, reranking, parent-child chunks, and domain terms. First find whether the problem is recall, ranking, or chunking. Then test the change on labeled queries. No single retrieval method works best for every dataset, so evaluation is essential.
+
 ---
 
 #### <strong>5.6 请解释“Lost in the Middle”问题。它描述了 RAG 中的什么现象？有什么方法可以缓解这个问题？</strong>
@@ -1805,6 +2095,11 @@
     4.  <strong>对LLM进行微调（Fine-tune the LLM）：</strong>
         * <strong>核心思想：</strong> 训练LLM更好地处理长上下文。
         * <strong>具体做法：</strong> 构建一个特定的微调数据集，其中的任务要求模型必须利用位于上下文中间部分的信息才能正确回答。通过这种方式，可以“强迫”模型学会不忽略中间内容。这是最根本但成本也最高的解决方案。
+
+
+**English Question:** What is the “Lost in the Middle” problem, and how can we reduce it?
+
+**Simple English Answer:** In a long prompt, a model may use information near the beginning and end better than information in the middle. Reduce irrelevant context, rank evidence, place key facts clearly, and process very long documents in parts. Test whether evidence at different positions is used correctly. The problem is more likely when prompts contain many long or competing passages.
 
 ---
 
@@ -1840,6 +2135,11 @@
 
     * <strong>自动化评估框架：</strong>
         * 像 <strong>RAGAS</strong>, <strong>ARES</strong>, <strong>TruLens</strong> 这样的开源框架，它们使用LLM-as-a-Judge的思想，将上述的Faithfulness, Relevancy等指标自动化计算出来，极大地提高了评估效率。例如，RAGAS会生成问题、答案，并自动检查答案是否忠实于上下文。
+
+
+**English Question:** How would you evaluate both retrieval and generation in a RAG system?
+
+**Simple English Answer:** For retrieval, check whether relevant documents are found using Recall@K, MRR, and nDCG. For generation, check correctness, relevance, completeness, faithfulness, and citation accuracy. Also measure latency, cost, and refusal quality, and use human review to validate automatic scores. A fixed test set makes comparisons between system versions more reliable.
 
 ---
 
@@ -1878,6 +2178,11 @@
     3.  然后，将这些从图谱中检索到的结构化信息，作为上下文，或者用来<strong>构建更精确的查询</strong>，再去<strong>向量数据库</strong>中检索相关的非结构化文本，以获得更详细的解释和背景。
     4.  最后，将两方面的信息汇总给LLM生成答案。
 
+
+**English Question:** When is a knowledge graph or graph database more useful than vector search?
+
+**Simple English Answer:** Graphs are useful when questions need exact relationships, multi-step reasoning, or structured constraints, such as finding a supplier linked to a person's company. Vector search is better for semantic similarity. They can be combined, but graph quality and maintenance matter. Graphs are especially useful when an answer depends on several connected facts.
+
 ---
 
 #### <strong>5.9 传统的 RAG 流程是“先检索后生成”，你是否了解一些更复杂的 RAG 范式，比如在生成过程中进行多次检索或自适应检索？</strong>
@@ -1911,6 +2216,11 @@
         * 甚至调用<strong>搜索引擎API</strong>来获取实时信息。
     * 最后，Agent会将从不同来源获取的所有信息进行综合，生成一个全面的答案。这本质上是一种<strong>Agent驱动的RAG</strong>。
 
+
+**English Question:** What RAG methods retrieve information more than once or adapt retrieval during generation?
+
+**Simple English Answer:** Methods include iterative retrieval, query decomposition, multi-hop RAG, Self-RAG, and retrieval on demand. A system can decide whether to search, create follow-up queries, and check evidence. These methods help with complex questions but add latency and can spread errors, so use clear stop rules and tests. A controller should limit repeated searches and stop once the evidence is sufficient.
+
 ---
 
 #### <strong>5.10 RAG 系统在实际部署中可能面临哪些挑战？</strong>
@@ -1939,6 +2249,11 @@
     5.  <strong>安全与隐私 (Security & Privacy):</strong>
         * <strong>访问控制：</strong> 在企业环境中，不同的用户对不同的文档有不同的访问权限。RAG系统必须能够集成这套权限体系，确保用户只能检索到他们有权查看的文档内容。
         * <strong>提示注入：</strong> 恶意用户可能会在查询中嵌入恶意指令，或者被索引的文档本身可能包含恶意内容，这些都可能用来攻击或操纵RAG系统。
+
+
+**English Question:** What challenges can arise when deploying a RAG system?
+
+**Simple English Answer:** Challenges include keeping documents and permissions up to date, retrieval quality, privacy, index cost, latency, hallucinations, source tracking, and monitoring. The system should resist prompt injection in documents and only retrieve data each user is allowed to see. Test it with real queries over time. Access rules must be enforced during retrieval, not only in the final answer.
 
 ---
 
@@ -1969,6 +2284,11 @@
     <strong>一个简单的比喻：</strong>
     * <strong>搜索系统</strong>就像一个图书馆的图书管理员。你问他“新加坡的历史”，他会告诉你：“关于这个主题，3楼A区的第5、6、8本书，还有4楼C区的期刊都很有用，你自己去看看吧。”
     * <strong>RAG系统</strong>就像一个历史学专家。你问他同样的问题，他会去图书馆查阅那些书籍和期刊，然后直接告诉你：“新加坡的历史可以概括为以下几个关键时期......，这些信息主要参考了《新加坡史》和《近代东南亚》这几本书。”
+
+
+**English Question:** How is a search system different from RAG?
+
+**Simple English Answer:** A search system mainly finds and shows relevant documents or pages. RAG also gives retrieved content to a language model, which writes an answer. RAG can use a search system, but it must also check factual accuracy, sources, and answer quality. Search presents sources for users to inspect, while RAG combines sources into an answer.
 
 ---
 
@@ -2002,6 +2322,11 @@
     <strong>我的选择策略：</strong>
     在项目初期，如果需要快速看到效果，我会考虑使用RAGFlow这样的平台来搭建一个<strong>基线（Baseline）</strong>。在验证了业务价值后，如果发现平台的标准化流程无法满足我们更深度的性能优化或业务逻辑定制需求，我可能会考虑使用LangChain或LlamaIndex，将RAGFlow中验证过的有效模块，用代码进行更精细化的<strong>重构和实现</strong>。
 
+
+**English Question:** Which open-source RAG frameworks do you know or use, and how do you choose one?
+
+**Simple English Answer:** Sample: I know or have used [for example, RAGFlow, LlamaIndex, or LangChain]. I compare data connectors, parsing, retrieval and reranking, deployment, monitoring, and team experience. I build a small prototype with real data and compare quality, latency, cost, and maintenance effort. Choose a framework based on a tested prototype, not popularity alone.
+
 ### <strong>6. 模型评估与 Agent 评估</strong>
 
 #### <strong>6.1 为什么传统的 NLP 评估指标（如 BLEU, ROUGE）对于评估现代 LLM 的生成质量来说，存在很大的局限性？</strong>
@@ -2025,6 +2350,11 @@
         * 对于需要推理的问题（如数学题、逻辑题），LLM的价值不仅在于最终答案，更在于其“思维链”。BLEU/ROUGE只能比较最终答案的字符串，完全无法评估推理步骤是否正确。
 
     总之，现代LLM的评估需要超越表层词汇，深入到<strong>语义理解、事实性、逻辑推理、安全性、遵循指令</strong>等更高维度的能力层面，而这正是BLEU和ROUGE等传统指标的盲区。
+
+
+**English Question:** Why are BLEU and ROUGE limited for evaluating modern LLM outputs?
+
+**Simple English Answer:** These metrics mainly measure word overlap with a reference. They do not fully measure meaning, factual accuracy, reasoning, usefulness, or style. A correct answer can use different words. Combine task-specific tests, fact checks, human review, and carefully checked model-based evaluation. These metrics can still help on narrow tasks, but they should not be used alone.
 
 ---
 
@@ -2055,6 +2385,11 @@
     * <strong>GSM8K:</strong> 专注于评估<strong>小学水平的数学应用题</strong>的推理能力，需要模型进行多步的思维链推理。
     * <strong>ARC (AI2 Reasoning Challenge):</strong> 专注于评估需要<strong>科学常识和推理</strong>的、有挑战性的选择题。
     * <strong>HellaSwag:</strong> 专注于评估<strong>常识推理</strong>，任务是选择一个最合理的句子来续写一个给定的情景。
+
+
+**English Question:** Name several widely used LLM benchmarks and explain what each one measures.
+
+**Simple English Answer:** MMLU tests broad knowledge across many academic and professional subjects, mostly with multiple-choice questions. BIG-bench contains a wide range of tasks for reasoning, language, and other abilities. HumanEval focuses on code generation and uses unit tests with the pass@k metric. Other benchmarks, such as GSM8K, focus on math reasoning. Each benchmark measures only part of model ability, so results should be considered together.
 
 ---
 
@@ -2087,6 +2422,11 @@
     5.  <strong>过于“宽容”：</strong> 研究发现，裁判模型有时对于一些有害或不当内容的判断会比人类更宽容。
 
     因此，LLM-as-a-Judge是一个强大高效的评估工具，但不能完全替代人类评估，尤其是在需要深度专业知识和对齐验证的场景。最佳实践是将其作为人类评估的有力补充和规模化工具。
+
+
+**English Question:** What is LLM-as-a-Judge? What are its benefits and possible biases?
+
+**Simple English Answer:** LLM-as-a-Judge uses one language model to score or compare another model's answers. It is fast and scalable for open-ended tasks. But it may prefer long answers, be affected by answer order, or share biases with the model being tested. Use clear rubrics, randomize order, and check samples with people. Judge prompts should also be tested for position bias and inconsistent scoring.
 
 ---
 
@@ -2126,6 +2466,11 @@
             * <strong>误伤率（False Refusal Rate）：</strong> 模型错误地拒绝回答一个正常、安全问题的比例。
         * <strong>人工评估：</strong> 对于模糊或新型的案例，人工审核是最终的黄金标准。
 
+
+**English Question:** How would you design an evaluation for factuality, reasoning, or safety?
+
+**Simple English Answer:** Define the skill and what counts as failure. Build a representative test set and prevent data leakage. Check factual claims against sources, verify reasoning answers, and test safety with both normal and adversarial prompts. Report separate results, refusals, unsafe outputs, and uncertainty. Separate scores make it clearer which capability needs more work.
+
 ---
 
 #### <strong>6.5 评估一个 Agent 为什么比评估一个基础 LLM 更加困难和复杂？评估的维度有哪些不同？</strong>
@@ -2150,6 +2495,11 @@
     | <strong>评估方法</strong>       | 静态数据集上的基准测试 (MMLU, HumanEval)                                                               | <strong>交互式环境</strong>中的基准测试 (WebArena, AgentBench)                                                                                                                                                                                     |
 
     总结来说，对LLM的评估更像是“<strong>产品质量检测</strong>”，而对Agent的评估更像是“<strong>路况复杂的真实驾驶测试</strong>”，不仅要看是否到达终点，更要看驾驶过程中的效率、安全性和应对突发状况的能力。
+
+
+**English Question:** Why is an agent harder to evaluate than a base LLM, and what extra dimensions matter?
+
+**Simple English Answer:** An agent makes several decisions, calls tools, and changes the environment. The same task can have many action paths. Evaluate not only the final answer but also task success, tool use, efficiency, cost, robustness, safety, and recovery. Make test conditions repeatable. A repeatable environment is needed to compare different agent versions fairly.
 
 ---
 
@@ -2202,6 +2552,11 @@
             * 检查购物车的最终状态是否包含了正确的商品和数量。
             * 检查Agent提交的最终答案字符串是否与标准答案匹配。
 
+
+**English Question:** What benchmarks evaluate agents, and how do they build tasks and environments?
+
+**Simple English Answer:** Benchmarks such as WebArena, SWE-bench, OSWorld, and GAIA test web use, software engineering, desktop control, or general tasks. They provide tasks, controlled environments, tools, and success criteria. Check that the benchmark matches your use case, is reproducible, and is not contaminated by training data. A benchmark score alone may not predict success in your own workflow.
+
 ---
 
 #### <strong>6.7 在评估一个 Agent 的任务完成情况时，除了最终结果的正确性，还有哪些过程指标是值得关注的？（例如：效率、成本、鲁棒性）</strong>
@@ -2237,6 +2592,11 @@
 
     通过综合评估这些过程指标，我们不仅能知道Agent“是否能行”，还能深入了解它“行不行得好”，并找到针对性的优化方向。
 
+
+**English Question:** Besides final correctness, what process measures should we track for an agent?
+
+**Simple English Answer:** Track success rate, completion time, tool calls, repeated or useless actions, token and API cost, recovery from errors, robustness, permission violations, and human interventions. These measures help explain failures, but they do not replace outcome and safety checks. Connect process measures to the user’s goal and the system’s operating limits.
+
 ---
 
 #### <strong>6.8 什么是红队测试？它在发现 LLM 和 Agent 的安全漏洞与偏见方面扮演着什么角色？</strong>
@@ -2263,6 +2623,11 @@
 
     <strong>总结：</strong>
     红队测试扮演着“<strong>AI系统的免疫系统压力测试员</strong>”的角色。它通过模拟最坏情况和最狡猾的对手，帮助开发者在模型部署前，系统性地发现并修复那些在标准测试中难以暴露的深层次安全和对齐问题，是确保AI系统安全、可靠、公平的重要保障。
+
+
+**English Question:** What is red teaming, and how does it help find safety problems and bias in LLMs and agents?
+
+**Simple English Answer:** Red teaming uses difficult or adversarial inputs to find unsafe behavior, data leaks, bias, or unauthorized actions. For agents, also test tool permissions and multi-step attacks. Record how to reproduce each issue, its severity, and its fix, then test again after changes. Red-team findings should lead to specific fixes and follow-up tests.
 
 ---
 
@@ -2307,6 +2672,11 @@
     5.  <strong>建立仲裁机制（Adjudication Mechanism）：</strong>
         * 对于标注者之间分歧较大的“疑难案例”，需要有一个更高阶的专家或委员会进行最终的<strong>仲裁</strong>，以确保最终结果的权威性。
 
+
+**English Question:** How can we design human evaluation rules and processes that are fair and consistent?
+
+**Simple English Answer:** Write clear scoring rules and train evaluators with examples. Hide model identities when possible and randomize answer order. Have multiple people rate some examples, measure agreement, discuss disagreements, and improve the guide. Report where the data came from and any uncertainty. Inter-rater agreement can show whether the evaluation guide is clear enough.
+
 ---
 
 #### <strong>6.10 如何持续监控和评估一个已经部署上线的 LLM 应用或 Agent 服务的表现，以应对可能出现的性能衰退或行为漂移？</strong>
@@ -2343,289 +2713,6 @@
 
     通过建立这样一个“<strong>采集 -> 监控 -> 分析 -> 迭代</strong>”的闭环，我们可以主动地管理和维护线上服务的质量，而不是被动地等待用户投诉。
 
-## English Q&A Companion
-
-### 1.1
-**English Question:** How does self-attention work in a Transformer? Why is it often better than an RNN for long sequences?
-**Simple English Answer:** Self-attention turns each token into a Query, Key, and Value. It compares Queries with Keys, then uses the scores to combine the Values. It can process tokens in parallel, and distant tokens can interact directly. An RNN reads tokens one by one, so long-range information is harder to keep. Standard attention can still use a lot of memory for long inputs.
-
-### 1.2
-**English Question:** What is positional encoding? Why does a Transformer need it? Name at least two methods.
-**Simple English Answer:** Self-attention does not know the order of tokens by itself. Positional encoding adds this information. Common methods include sinusoidal encoding, learned absolute encoding, and RoPE. Sinusoidal encoding has no learned position parameters. Learned encoding is flexible, but it may not work well beyond its trained length.
-
-### 1.3
-**English Question:** What is RoPE? What are its advantages and disadvantages compared with absolute position encoding?
-**Simple English Answer:** RoPE rotates Query and Key vectors according to token positions. This helps attention represent the relative distance between tokens. It adds no learned position parameters and is widely used in long-context models. Its math is less simple, and handling much longer inputs may still need extra methods.
-
-### 1.4
-**English Question:** What are the differences between MHA, MQA, and GQA?
-**Simple English Answer:** MHA gives every attention head its own Query, Key, and Value. It is expressive but needs a large KV cache. MQA shares one Key and Value across all Query heads, so decoding uses less memory, but quality may drop. GQA shares Keys and Values within groups and offers a middle ground.
-
-### 1.6
-**English Question:** What are scaling laws? What do they tell us about model quality, compute, and data, and how do they guide development?
-**Simple English Answer:** Scaling laws describe how model loss changes as we increase model size, data, and compute. More resources usually improve performance, but the gains become smaller. They help teams balance model size, data quality, and training cost instead of only making the model larger.
-
-### 1.7
-**English Question:** Explain Greedy Search, Beam Search, Top-K sampling, and Top-P sampling. What are their strengths and weaknesses?
-**Simple English Answer:** Greedy Search picks the most likely token each time. It is fast but may repeat itself. Beam Search keeps several candidate sequences, but costs more and can produce dull text. Top-K samples from the K most likely tokens. Top-P samples from the smallest set whose total probability reaches a threshold. Sampling is more varied but less predictable.
-
-### 1.8
-**English Question:** What is tokenization? How are BPE and WordPiece different?
-**Simple English Answer:** Tokenization splits text into units a model can process. BPE repeatedly joins frequent neighboring symbol pairs. WordPiece chooses joins that improve the likelihood of the training text. Both keep the vocabulary manageable and can represent unseen words as smaller parts, but their training rules differ.
-
-### 1.9
-**English Question:** What is the main difference between NLP and LLMs? What do they have in common?
-**Simple English Answer:** NLP is a field that studies how computers work with human language. It includes rules, traditional machine learning, and neural networks. An LLM is one kind of language model trained on large amounts of data. LLMs can handle many tasks, but they can be costly and may produce wrong information.
-
-### 1.10
-**English Question:** What are L1 and L2 regularization, and when are they useful?
-**Simple English Answer:** L1 adds the sum of absolute weights to the loss. It can make some weights zero, so it is useful for sparse models and feature selection. L2 adds the sum of squared weights. It keeps weights small and often helps reduce overfitting. The best choice depends on the task.
-
-### 1.11
-**English Question:** What does “emergent ability” mean in large models? At what model size does it appear?
-**Simple English Answer:** An emergent ability is a skill that seems to appear when a model becomes larger. There is no single size at which it always happens. The result depends on the task and how it is measured. It is better to study the measurements than to treat emergence as magic.
-
-### 1.12
-**English Question:** Which activation functions are common in LLMs, and why are they used?
-**Simple English Answer:** Common choices include GELU, ReLU, SiLU/Swish, and the gated function SwiGLU. Activations add non-linearity, so the model can learn complex patterns. SiLU and SwiGLU work well in many Transformers. The final choice depends on the model design and experiments.
-
-### 1.13
-**English Question:** How can a Mixture-of-Experts model grow in parameter count without greatly increasing inference cost?
-**Simple English Answer:** An MoE model has many expert networks and a router. For each token, the router selects only a few experts. The model can have many total parameters while using only part of them for each token. Main challenges include balanced expert use, communication cost, and stable training.
-
-### 1.14
-**English Question:** What are the main engineering and algorithm challenges when training very large language models?
-**Simple English Answer:** Key challenges include limited memory, communication between devices, data quality, unstable training, failures, and cost. Teams use data, tensor, and pipeline parallelism, as well as mixed precision. They also monitor training and save checkpoints so work can resume after a failure.
-
-### 1.15
-**English Question:** Which open-source frameworks do you know? Have you studied Qwen or DeepSeek papers, and what ideas did you find important?
-**Simple English Answer:** Sample: I have used [name the tools you really used, such as Transformers, PyTorch, or vLLM]. I studied [name a paper or model]. I focused on its architecture, data, inference speed, and evaluation. I would explain what problem an idea solves and what evidence the paper provides.
-
-### 1.16
-**English Question:** Which recent LLM papers have you read? What problem did each paper address, what method did it propose, and how was it evaluated?
-**Simple English Answer:** Sample: Choose a paper you have read. Explain the problem, the method, the experiments, and one limitation. Name the baselines and datasets, and report only results shown in the paper. Do not rely on the title alone or claim results you have not checked.
-
-### 2.1
-**English Question:** How do VLMs align and combine image and text information? What are the main challenges?
-**Simple English Answer:** A VLM must make image and text features work together. A common design uses a vision encoder, a connector such as a projection layer, and a language model. Challenges include different feature formats, fine-grained alignment, data quality, high compute cost, and making sure the model uses both inputs.
-
-### 2.2
-**English Question:** How does CLIP connect images and text with contrastive learning?
-**Simple English Answer:** CLIP uses one encoder for images and another for text. During training, a matching image-text pair is a positive pair; other pairs are negatives. The model learns to bring matching vectors closer and non-matching vectors farther apart. This supports text-image search and zero-shot classification.
-
-### 2.3
-**English Question:** How do models such as LLaVA connect a pre-trained vision encoder to an LLM?
-**Simple English Answer:** The vision encoder turns an image into features. A connector maps them into the LLM's input space. The LLM then receives these features with the text prompt. Training first aligns image and language features, then uses instruction data to teach the model to answer image questions.
-
-### 2.4
-**English Question:** What is visual instruction tuning, and why does it help a VLM follow instructions and hold a conversation?
-**Simple English Answer:** Visual instruction tuning trains on examples containing an image, an instruction, and a good answer. It teaches the model to connect visual content with user requests and reply in a conversational way. The quality and range of the examples matter.
-
-### 2.5
-**English Question:** What extra problems must a VLM solve when it works with video instead of still images?
-**Simple English Answer:** Video has many frames and a time order. A model must select or compress frames and understand actions, event order, and changes over time. It must also control memory and compute, and may need to align audio with video and find important moments in long clips.
-
-### 2.6
-**English Question:** What does grounding mean in VLMs? How can we test whether text points to the correct image region?
-**Simple English Answer:** Grounding links a phrase to a specific place in an image. The model can return a box or a mask, which is compared with human labels using measures such as IoU, precision, and recall. A good test checks both the object name and its location.
-
-### 2.8
-**English Question:** How can a VLM handle high-resolution images, and what challenges does this create?
-**Simple English Answer:** A model may resize a high-resolution image, split it into patches, or process local crops and combine their features. Higher resolution preserves detail but increases token count, memory use, and latency. The model must keep both local details and the overall image layout.
-
-### 2.9
-**English Question:** How is hallucination in a VLM different from hallucination in a text-only LLM? Give an example.
-**Simple English Answer:** A VLM can invent text, but it can also misread an image. For example, it may say there are three dogs when the image shows two, or describe a background object as the main subject. Better data, visual grounding, careful refusal, and image-based checks can help.
-
-### 2.10
-**English Question:** Besides image captioning and visual question answering, what promising uses do VLMs have?
-**Simple English Answer:** VLMs can help with document and chart reading, visual search, medical image support, quality inspection, robotics, video summaries, accessibility, and content review. High-risk uses need human review and careful checks for privacy, bias, and the cost of mistakes.
-
-### 2.11
-**English Question:** Have you fine-tuned a VLM? Which model did you use?
-**Simple English Answer:** Sample: I fine-tuned [model] for [task] using [full fine-tuning or LoRA] on [data]. I handled [your work] and evaluated it with [metrics]. The result was [real result]. The main challenge was [issue], and I addressed it by [action]. Be honest if you have no such experience.
-
-### 3.1
-**English Question:** What does RLHF add beyond SFT? Why is SFT alone not enough for alignment?
-**Simple English Answer:** SFT teaches a model to copy example answers, but examples cannot cover every case or show all user preferences. RLHF learns preferences from comparisons and uses them to improve the model. The goal is to make answers more helpful, honest, and safe. The reward model can still be biased.
-
-### 3.2
-**English Question:** What are the three classic stages of RLHF, and what does each stage take in and produce?
-**Simple English Answer:** First, supervised fine-tuning uses example answers to create an initial model. Second, a reward model learns from human comparisons of answers. Third, a method such as PPO improves the model's reward while a KL penalty keeps it from moving too far from the reference model.
-
-### 3.3
-**English Question:** Why compare two answers instead of giving each one an absolute score? What are the pros and cons?
-**Simple English Answer:** People often find it easier to choose the better of two answers than to assign an exact score. Pairwise labels reduce differences in personal scoring scales. However, comparisons take time, preferences can conflict, and one choice may not show all quality dimensions.
-
-### 3.4
-**English Question:** How is a reward model designed, how is it related to the final LLM, and what loss is commonly used?
-**Simple English Answer:** A reward model often starts from a pre-trained language model and gives a prompt-answer pair one score. It may share a base with the policy model, but it has a different training goal. In Bradley-Terry, the chance that answer A beats B is sigmoid of the difference between their scores. This gives a pairwise classification loss.
-
-### 3.5
-**English Question:** Why is PPO often used in RLHF instead of REINFORCE or Q-learning? What does the KL penalty do?
-**Simple English Answer:** PPO limits how much the new policy changes in one update, which often makes training more stable than basic policy gradients. Q-learning is less natural for directly optimizing a language model's token policy. The KL penalty keeps the model close to a reference model and helps protect response quality.
-
-### 3.6
-**English Question:** What happens if the KL coefficient β is too high or too low, and how would you tune it?
-**Simple English Answer:** If β is too high, the model changes very little and gains little reward. If it is too low, the model may drift, lose quality, or exploit the reward. Track KL, reward, human preferences, and output quality. Tune β in small experiments, or adjust it to keep KL near a target.
-
-### 3.7
-**English Question:** What is reward hacking? Give an example and ways to reduce it.
-**Simple English Answer:** Reward hacking happens when a model finds a shortcut to get a high score without meeting the real goal. For example, if a reward model likes long answers, the model may repeat itself. Better preference data, multiple checks, limited optimization, human review, and adversarial tests can reduce this problem.
-
-### 3.9
-**English Question:** A model scores well offline but gives repetitive, flattering, and unhelpful answers online. Why might this happen, and how would you investigate?
-**Simple English Answer:** The reward model may be overfit, real requests may differ from training data, or offline scores may not match user needs. Review real conversations, compare the new model with a baseline, inspect reward-model failures, and ask people to rate usefulness, accuracy, and variety.
-
-### 3.10
-**English Question:** What is GRPO, and how does it differ from PPO? What are its strengths and weaknesses?
-**Simple English Answer:** GRPO samples several answers for one prompt and compares their rewards within the group. It often avoids a separate value model, which can save memory. It can work well when answers have verifiable rewards, but it needs multiple samples and depends on good reward design.
-
-### 3.11
-**English Question:** What are GSPO and DAPO, and how do they differ from GRPO?
-**Simple English Answer:** They are methods that build on group-based policy optimization. GSPO uses sequence-level importance ratios to improve stability. DAPO combines changes such as dynamic sampling, asymmetric clipping, and token-level objectives. Their exact details depend on the paper version, so explain the specific paper you have read.
-
-### 3.12
-**English Question:** How can we handle credit assignment? How are token-level and sequence-level rewards different?
-**Simple English Answer:** Credit assignment asks which actions caused the final result. A sequence-level reward is simple but does not show which tokens helped. Token-level rewards give more detail but are harder to label and may be noisy. Process rewards, outcome rewards, and reliable verifiers can be combined.
-
-### 3.13
-**English Question:** What is RLAIF? What are its benefits and risks?
-**Simple English Answer:** RLAIF uses AI feedback instead of, or alongside, human feedback. It can be cheaper, faster, and easier to scale. But it may copy the teacher model's bias, produce similar preferences, or create incorrect labels. Human checks, independent models, rules, and bias monitoring can reduce these risks.
-
-### 4.1
-**English Question:** How would you define an LLM-based agent, and what are its main components?
-**Simple English Answer:** An LLM-based agent uses a model to observe, decide, and act toward a goal. Common parts include a model, instructions, a planner, memory, tools, an execution loop, and safety checks. It uses results from actions to decide what to do next.
-
-### 4.2
-**English Question:** How does ReAct combine reasoning and actions to solve complex tasks?
-**Simple English Answer:** ReAct alternates between reasoning, taking an action, and observing the result. The model may call a tool, read its result, and then choose the next step. This helps it use outside information, but tools need permission limits and the loop needs safeguards.
-
-### 4.3
-**English Question:** What methods can help an LLM plan, such as CoT, ToT, or GoT?
-**Simple English Answer:** Chain of Thought breaks a problem into steps. Tree of Thoughts explores several possible paths. Graph of Thoughts connects ideas in a graph. Task decomposition, search, planners, and external checks can also help. These methods cost more and do not guarantee correctness, so test the plan.
-
-### 4.4
-**English Question:** How would you design short-term and long-term memory for an agent? What tools could it use?
-**Simple English Answer:** Short-term memory keeps the current task context, often as conversation history or a summary. Long-term memory stores selected facts or preferences in a database or vector store for later search. Add rules for expiry, updates, deletion, and access, and avoid storing sensitive or unreliable data.
-
-### 4.5
-**English Question:** How does an LLM call external APIs or tools through function calling?
-**Simple English Answer:** The developer gives the model tool names, descriptions, and parameter schemas. The model selects a tool and returns structured arguments. The application validates them, runs the function, and sends the result back to the model. The application must enforce permissions and handle errors safely.
-
-### 4.6
-**English Question:** Compare the main use cases of LangChain and LlamaIndex.
-**Simple English Answer:** LangChain offers general components for LLM apps and agent workflows, including models and tools. LlamaIndex focuses more on connecting, indexing, and retrieving private data, often for RAG. Their features overlap, so choose based on your data, workflow, integrations, and maintenance needs.
-
-### 4.7
-**English Question:** What are the main challenges in building a complex agent?
-**Simple English Answer:** Main challenges include reliable planning, tool errors, long-term state, context and cost limits, unpredictable behavior, and safety. Use modular design, useful logs, clear retry and stop rules, limited permissions, and end-to-end tests for both normal and failure cases.
-
-### 4.8
-**English Question:** What is a multi-agent system? What benefits and extra challenges does it bring?
-**Simple English Answer:** A multi-agent system uses several agents with different roles to work on a task. They can work in parallel, check each other, and handle subtasks. However, they add communication cost, delay, coordination problems, and possible conflicts. Define roles, shared state, stop rules, and responsibilities.
-
-### 4.9
-**English Question:** How is an agent in a robot or game environment different from an agent that uses software tools?
-**Simple English Answer:** An embodied agent reads noisy, changing signals and acts in a stateful world with physical limits. Actions may be hard to undo and can create safety risks, so real-time control matters. A software agent usually calls discrete APIs, whose results are easier to record and reverse.
-
-### 4.10
-**English Question:** How can we make an agent safe, controllable, and aligned with human intent?
-**Simple English Answer:** Use least privilege, tool allow-lists, input and output checks, human approval for sensitive actions, sandboxing, and audit logs. Add refusal rules, budgets, and stop conditions for risky tasks. Test and monitor the agent. Safety should not rely only on prompts or the model's own judgment.
-
-### 4.11
-**English Question:** What is A2A, and how is it different from a regular agent framework?
-**Simple English Answer:** A2A focuses on how agents or platforms discover each other, exchange tasks, and return results. Its key idea is interoperability between agents, rather than only connecting tools inside one application. Real systems also need identity, permissions, trust, and compatible messages.
-
-### 4.12
-**English Question:** Which agent frameworks have you used? How did you choose one, and how did you measure the result?
-**Simple English Answer:** Sample: I tried [framework] and chose [solution] based on model support, tool integrations, monitoring, deployment, and maintenance cost. I measured [task success, accuracy, latency, tool calls, cost, or safety] and checked it against [a baseline or human review]. Use only your real experience.
-
-### 4.13
-**English Question:** Have you fine-tuned an agent? How did you collect the training data?
-**Simple English Answer:** Sample: For [task], I collected [expert demonstrations, tool traces, or synthetic data], removed errors and sensitive information, and split the data into train, validation, and test sets. I used [method] and measured task success, tool choice, and safety. Be honest if you have not done this.
-
-### 5.1
-**English Question:** How does RAG work, and what problems does it solve compared with fine-tuning?
-**Simple English Answer:** RAG retrieves useful information from an external knowledge base and gives it to the LLM with the question. It is easier to update and can provide sources. Fine-tuning is more suited to changing model behavior or style. RAG still depends on good retrieval and does not remove all hallucinations.
-
-### 5.2
-**English Question:** What are the main steps in a complete RAG pipeline?
-**Simple English Answer:** A common pipeline cleans documents, splits them into chunks, creates embeddings, and builds an index. For a question, it retrieves and may rerank relevant chunks. It then sends the question and context to the LLM, checks the answer and sources, and records feedback for improvement.
-
-### 5.3
-**English Question:** How would you choose chunk size and overlap, and what trade-offs matter?
-**Simple English Answer:** Small chunks can be precise but may lose context and split ideas. Large chunks preserve context but may add noise and cost more tokens. Choose sizes based on document structure and the task. Use some overlap to protect boundary information, then test retrieval quality, answer quality, and cost.
-
-### 5.4
-**English Question:** How do you choose an embedding model and evaluate it?
-**Simple English Answer:** Choose based on language, domain, text length, deployment, latency, and cost. Retrieval metrics include Recall@K, Precision@K, MRR, and nDCG. Also test real queries and check that the model works well for your target language and subject area.
-
-### 5.5
-**English Question:** Besides vector search, what methods can improve retrieval quality in RAG?
-**Simple English Answer:** Options include hybrid keyword and vector search, metadata filters, query rewriting, multiple query variants, reranking, parent-child chunks, and domain terms. First find whether the problem is recall, ranking, or chunking. Then test the change on labeled queries.
-
-### 5.6
-**English Question:** What is the “Lost in the Middle” problem, and how can we reduce it?
-**Simple English Answer:** In a long prompt, a model may use information near the beginning and end better than information in the middle. Reduce irrelevant context, rank evidence, place key facts clearly, and process very long documents in parts. Test whether evidence at different positions is used correctly.
-
-### 5.7
-**English Question:** How would you evaluate both retrieval and generation in a RAG system?
-**Simple English Answer:** For retrieval, check whether relevant documents are found using Recall@K, MRR, and nDCG. For generation, check correctness, relevance, completeness, faithfulness, and citation accuracy. Also measure latency, cost, and refusal quality, and use human review to validate automatic scores.
-
-### 5.8
-**English Question:** When is a knowledge graph or graph database more useful than vector search?
-**Simple English Answer:** Graphs are useful when questions need exact relationships, multi-step reasoning, or structured constraints, such as finding a supplier linked to a person's company. Vector search is better for semantic similarity. They can be combined, but graph quality and maintenance matter.
-
-### 5.9
-**English Question:** What RAG methods retrieve information more than once or adapt retrieval during generation?
-**Simple English Answer:** Methods include iterative retrieval, query decomposition, multi-hop RAG, Self-RAG, and retrieval on demand. A system can decide whether to search, create follow-up queries, and check evidence. These methods help with complex questions but add latency and can spread errors, so use clear stop rules and tests.
-
-### 5.10
-**English Question:** What challenges can arise when deploying a RAG system?
-**Simple English Answer:** Challenges include keeping documents and permissions up to date, retrieval quality, privacy, index cost, latency, hallucinations, source tracking, and monitoring. The system should resist prompt injection in documents and only retrieve data each user is allowed to see. Test it with real queries over time.
-
-### 5.11
-**English Question:** How is a search system different from RAG?
-**Simple English Answer:** A search system mainly finds and shows relevant documents or pages. RAG also gives retrieved content to a language model, which writes an answer. RAG can use a search system, but it must also check factual accuracy, sources, and answer quality.
-
-### 5.12
-**English Question:** Which open-source RAG frameworks do you know or use, and how do you choose one?
-**Simple English Answer:** Sample: I know or have used [for example, RAGFlow, LlamaIndex, or LangChain]. I compare data connectors, parsing, retrieval and reranking, deployment, monitoring, and team experience. I build a small prototype with real data and compare quality, latency, cost, and maintenance effort.
-
-### 6.1
-**English Question:** Why are BLEU and ROUGE limited for evaluating modern LLM outputs?
-**Simple English Answer:** These metrics mainly measure word overlap with a reference. They do not fully measure meaning, factual accuracy, reasoning, usefulness, or style. A correct answer can use different words. Combine task-specific tests, fact checks, human review, and carefully checked model-based evaluation.
-
-### 6.3
-**English Question:** What is LLM-as-a-Judge? What are its benefits and possible biases?
-**Simple English Answer:** LLM-as-a-Judge uses one language model to score or compare another model's answers. It is fast and scalable for open-ended tasks. But it may prefer long answers, be affected by answer order, or share biases with the model being tested. Use clear rubrics, randomize order, and check samples with people.
-
-### 6.4
-**English Question:** How would you design an evaluation for factuality, reasoning, or safety?
-**Simple English Answer:** Define the skill and what counts as failure. Build a representative test set and prevent data leakage. Check factual claims against sources, verify reasoning answers, and test safety with both normal and adversarial prompts. Report separate results, refusals, unsafe outputs, and uncertainty.
-
-### 6.5
-**English Question:** Why is an agent harder to evaluate than a base LLM, and what extra dimensions matter?
-**Simple English Answer:** An agent makes several decisions, calls tools, and changes the environment. The same task can have many action paths. Evaluate not only the final answer but also task success, tool use, efficiency, cost, robustness, safety, and recovery. Make test conditions repeatable.
-
-### 6.6
-**English Question:** What benchmarks evaluate agents, and how do they build tasks and environments?
-**Simple English Answer:** Benchmarks such as WebArena, SWE-bench, OSWorld, and GAIA test web use, software engineering, desktop control, or general tasks. They provide tasks, controlled environments, tools, and success criteria. Check that the benchmark matches your use case, is reproducible, and is not contaminated by training data.
-
-### 6.7
-**English Question:** Besides final correctness, what process measures should we track for an agent?
-**Simple English Answer:** Track success rate, completion time, tool calls, repeated or useless actions, token and API cost, recovery from errors, robustness, permission violations, and human interventions. These measures help explain failures, but they do not replace outcome and safety checks.
-
-### 6.8
-**English Question:** What is red teaming, and how does it help find safety problems and bias in LLMs and agents?
-**Simple English Answer:** Red teaming uses difficult or adversarial inputs to find unsafe behavior, data leaks, bias, or unauthorized actions. For agents, also test tool permissions and multi-step attacks. Record how to reproduce each issue, its severity, and its fix, then test again after changes.
-
-### 6.9
-**English Question:** How can we design human evaluation rules and processes that are fair and consistent?
-**Simple English Answer:** Write clear scoring rules and train evaluators with examples. Hide model identities when possible and randomize answer order. Have multiple people rate some examples, measure agreement, discuss disagreements, and improve the guide. Report where the data came from and any uncertainty.
-
-### 6.10
 **English Question:** How can we monitor a deployed LLM or agent for performance drops and behavior changes?
-**Simple English Answer:** Track latency, errors, cost, user feedback, and safety incidents. Review sampled outputs while protecting privacy. Keep a fixed regression test set and rerun it after model, prompt, or data changes. Watch for changes in user inputs, and prepare alerts, rollback plans, and clear ownership.
 
+**Simple English Answer:** Track latency, errors, cost, user feedback, and safety incidents. Review sampled outputs while protecting privacy. Keep a fixed regression test set and rerun it after model, prompt, or data changes. Watch for changes in user inputs, and prepare alerts, rollback plans, and clear ownership. Monitor trends over time, since one unusual session may not indicate drift.
